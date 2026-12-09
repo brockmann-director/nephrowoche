@@ -50,12 +50,6 @@
    "filter": true
   },
   {
-   "name": "BMJ",
-   "url": "https://www.bmj.com/rss/recent.xml",
-   "kind": "study",
-   "filter": true
-  },
-  {
    "name": "Deutsches Ärzteblatt",
    "url": "https://www.aerzteblatt.de/rss/news.asp",
    "kind": "news",

@@ -24,7 +24,7 @@ Das Brainstorm-Dokument mit den Entscheidungen von Anfang an liegt hier: https:/
 |---|---|
 | `index.html`, `config.js`, `demo.js`, `manifest.webmanifest`, Icons | Die App für Browser und iPhone-Homebildschirm (PWA). Am großen Bildschirm laufen Liste und Eintrag in zwei getrennt scrollenden Spalten. |
 | `supabase/setup.sql` | Tabellen `nw_*` und RPCs, die den Token prüfen. RLS ist dicht, Lesen und Schreiben gehen nur über diese RPCs. `service_role` bekommt eigene Rechte, weil im Projekt die automatische Rechtevergabe aus ist. |
-| `pipeline/sources.py`, `feeds.json` | Quellen: PubMed (7 Tage), Europe PMC Preprints, ClinicalTrials.gov und RSS-Feeds von Healio, KI, AJKD, PDI, NEJM, Lancet, JAMA, BMJ, EMA und Ärzteblatt. |
+| `pipeline/sources.py`, `feeds.json` | Quellen: PubMed (7 Tage), Europe PMC Preprints, ClinicalTrials.gov und RSS-Feeds von Healio, KI, AJKD, PDI, NEJM, Lancet, JAMA, EMA (BMJ über PubMed) und Ärzteblatt. |
 | `pipeline/llm.py` | Vorsortierung mit Haiku 5.5, Zusammenfassungen mit Opus 5.5 über die Batch-API und Terminsuche per Websuche. |
 | `pipeline/weekly.py` | Ablauf: sammeln, Dubletten entfernen, vorsortieren, nach dem Interessenprofil gewichten (Gemerktes und Gelesenes zählen), Top 10–15 auswählen, zusammenfassen und in Supabase schreiben. Ein wiederholter Lauf derselben Woche ersetzt die Ausgabe. |
 | `pipeline/mail.py` | Die Mail mit den drei wichtigsten Punkten und einem Link zur App. Versand über SMTP bei Strato. |
@@ -68,6 +68,13 @@ kurz festhalten, was auffällt.
 | 2026-W49 | 29.11. | teilweise: **BMJ-Feed 404** (unbemerkt), PDI 0, ClinicalTrials.gov 0. 15 + 40, 5 Fortbildungen, 1,16 $ |
 | 2026-W50 | 06.12. | teilweise: **BMJ-Feed 404**, ClinicalTrials.gov 0, PDI 3. 15 + 40, 2 Fortbildungen, 0,69 $ |
 
+## Geprüft am 09.12.2026
+
+- **BMJ-Feed entfernt.** BMJ hat seine RSS-Adressen abgeschaltet (alle `bmj.com/rss/…` liefern 404, ein Ersatz-Feed
+  war nicht zu finden). BMJ-Artikel kommen weiter über PubMed, das BMJ vollständig indexiert, nur ein paar Tage später.
+- **ClinicalTrials.gov ist nicht kaputt.** Die Abfrage (neu veröffentlichte Ergebnisse zu Nierenthemen) funktioniert,
+  es gibt nur wenige: 8 im ganzen November, in der Woche 29.11.–05.12. tatsächlich 0. Deshalb gilt 0 dort nicht als Ausfall.
+
 ## Offen / Ideen
 
 - [ ] Prüfen, ob `ANTHROPIC_API_KEY` auf den Schlüssel des Vaters umgestellt ist. Das war für den 21.11. geplant.
@@ -76,5 +83,3 @@ kurz festhalten, was auffällt.
 - [ ] PDI-Feed beobachten: lieferte lange 0 Treffer, am 06.12. erstmals 3.
 - [ ] Eigene PDFs an Einträge hängen.
 - [ ] Die Zeitschriftenliste, die er über die DGfN-Mitgliedschaft bekommt, als Quellen ergänzen.
-- [ ] BMJ-Feed reparieren: `https://www.bmj.com/rss/recent.xml` liefert seit Ende November 404.
-- [ ] ClinicalTrials.gov liefert zwei Wochen in Folge 0 Treffer: Abfrage prüfen.
