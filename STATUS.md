@@ -52,9 +52,10 @@ Die Werte der Secrets und die Mail-Adresse des Vaters gehören nie ins Repo, den
 
 Supabase pausiert kostenlose Projekte nach 7 Tagen ohne Aktivität. Seit 06.12. lief täglich ein Lese-Ping, alle
 Läufe grün (zuletzt 09.12.). Beim Kinozettel wurde trotz Lese-Ping pausiert, deshalb jetzt zweimal täglich ein echter
-Schreibzugriff: RPC `nw_ping` aktualisiert die eine Zeile in `nw_heartbeat`. Solange `supabase/heartbeat.sql` noch
-nicht im SQL Editor ausgeführt ist, schreibt der Workflow ersatzweise eine Testzeile in `nw_missing` und löscht sie
-wieder (gelbe Warnung im Lauf). Kommt gar kein Schreibzugriff durch, wird der Lauf rot.
+Schreibzugriff: RPC `nw_ping` aktualisiert die eine Zeile in `nw_heartbeat`. `supabase/heartbeat.sql` hat Jan am
+09.12. ausgeführt, der Testlauf danach hat den Herzschlag geschrieben. Fehlt `nw_ping` einmal, schreibt der Workflow
+ersatzweise eine Testzeile in `nw_missing` und löscht sie wieder (gelbe Warnung). Kommt gar kein Schreibzugriff
+durch, wird der Lauf rot.
 
 ## Laufprotokoll
 
@@ -75,6 +76,5 @@ kurz festhalten, was auffällt.
 - [ ] PDI-Feed beobachten: lieferte lange 0 Treffer, am 06.12. erstmals 3.
 - [ ] Eigene PDFs an Einträge hängen.
 - [ ] Die Zeitschriftenliste, die er über die DGfN-Mitgliedschaft bekommt, als Quellen ergänzen.
-- [ ] `supabase/heartbeat.sql` einmal im Supabase SQL Editor ausführen (Jan), danach Keep-alive einmal von Hand starten.
 - [ ] BMJ-Feed reparieren: `https://www.bmj.com/rss/recent.xml` liefert seit Ende November 404.
 - [ ] ClinicalTrials.gov liefert zwei Wochen in Folge 0 Treffer: Abfrage prüfen.
