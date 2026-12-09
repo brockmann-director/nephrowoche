@@ -5,6 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sL -A 'Mozilla/5.0' https://www.bmj.com/rss | grep -oE 'href="[^"]*"' | head -80
-          for u in https://www.bmj.com/rss/recent https://www.bmj.com/bmj/rss/recent.xml https://www.bmj.com/rss/research/research.xml "https://www.bmj.com/rss/thebmj/research" https://www.bmj.com/feeds/research.xml https://connect.biorxiv.org/bmj; do
+          curl -sL -A 'Mozilla/5.0' --max-time 20 https://live.thebmj-article-type-feed-lambda.tf.aws.bmjgroup.com/sitemap.xml | head -c 1500; echo
+          for u in https://live.thebmj-article-type-feed-lambda.tf.aws.bmjgroup.com/research.xml https://live.thebmj-article-type-feed-lambda.tf.aws.bmjgroup.com/rss/research https://www.bmj.com/rss/research https://www.bmj.com/research/research/rss; do
             echo "== $u $(curl -s -o b.xml -w '%{http_code} %{content_type}' -A 'Mozilla/5.0' -L --max-time 20 "$u") items=$(grep -o '<item' b.xml | wc -l)"; done
