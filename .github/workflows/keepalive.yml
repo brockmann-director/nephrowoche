@@ -1,10 +1,14 @@
 name: Datenbank wach halten
 
-# Supabase pausiert kostenlose Projekte nach 7 Tagen ohne Aktivität.
-# Der Wochenlauf allein reicht dafür knapp nicht, deshalb jeden Tag eine kleine Leseabfrage.
+# Supabase pausiert kostenlose Projekte nach 7 Tagen ohne Aktivität. Beim Kinozettel hat ein reiner Lese-Ping
+# nicht gereicht, deshalb hier zweimal täglich ein echter Schreibzugriff:
+#   1. RPC nw_ping (Tabelle nw_heartbeat, eine Zeile, Zeitstempel per Upsert; supabase/heartbeat.sql),
+#   2. falls die Funktion noch nicht angelegt ist: Testzeile in nw_missing schreiben und sofort wieder löschen.
+# Klappt keins von beiden, schlägt der Lauf sichtbar fehl (rotes Kreuz, GitHub schickt eine Mail).
 on:
   schedule:
-    - cron: "17 4 * * *"   # täglich 04:17 UTC
+    - cron: "17 4 * * *"    # 05:17 Berlin (Winterzeit)
+    - cron: "47 16 * * *"   # 17:47 Berlin (Winterzeit)
   workflow_dispatch:
 
 jobs:
@@ -12,17 +16,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Supabase abfragen
+      - name: In Supabase schreiben
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
-          set -euo pipefail
-          url="${SUPABASE_URL%/}/rest/v1/nw_issues?select=id&limit=1"
-          auth=()
-          case "$SUPABASE_SERVICE_KEY" in eyJ*) auth=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY");; esac
+          set -uo pipefail
+          base="${SUPABASE_URL%/}/rest/v1"
+          h=(-H "apikey: $SUPABASE_SERVICE_KEY" -H "Content-Type: application/json")
+          case "$SUPABASE_SERVICE_KEY" in eyJ*) h+=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY");; esac
+
           for i in 1 2 3; do
-            if curl -fsS --max-time 30 "$url" -H "apikey: $SUPABASE_SERVICE_KEY" "${auth[@]}"; then echo; echo "ok"; exit 0; fi
-            sleep 20
+            code=$(curl -sS --max-time 30 -o out.json -w '%{http_code}' -X POST "$base/rpc/nw_ping" "${h[@]}" -d '{}')
+            if [ "$code" = 200 ]; then echo "Herzschlag geschrieben: $(cat out.json)"; exit 0; fi
+            if [ "$code" = 404 ]; then break; fi
+            echo "Versuch $i: HTTP $code $(head -c 300 out.json)"; sleep 20
           done
-          echo "Supabase nicht erreichbar (Projekt pausiert?)"; exit 1
+
+          if [ "${code:-}" = 404 ]; then
+            echo "::warning::nw_ping fehlt noch – bitte supabase/heartbeat.sql einmal im SQL Editor ausführen. Rückfall: Testzeile schreiben und löschen."
+            for i in 1 2 3; do
+              id=$(curl -fsS --max-time 30 -X POST "$base/nw_missing?select=id" "${h[@]}" -H "Prefer: return=representation" \
+                     -d '{"text":"keepalive","done":true}' | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])') \
+                && curl -fsS --max-time 30 -X DELETE "$base/nw_missing?id=eq.$id" "${h[@]}" \
+                && { echo "Rückfall ok: Zeile $id geschrieben und gelöscht"; exit 0; }
+              sleep 20
+            done
+          fi
+          echo "::error::Supabase hat keinen Schreibzugriff angenommen (Projekt pausiert oder Schlüssel falsch?)"
+          exit 1

@@ -20,6 +20,31 @@ läuft im Browser am PC und als App-Symbol auf dem iPhone.
 Zusammenfassungen entstehen nur aus Abstracts bzw. Meldungstexten. Jeder Eintrag verlinkt die Quelle; Dosierungen
 nennt die App nie selbst, sondern verweist auf Fachinformation und dosing.de.
 
+## Wiederkehrende Abläufe
+
+| Wann (Berlin) | Workflow | Was |
+|---|---|---|
+| So ca. 2 Uhr | Wochenlauf | Ausgabe der Woche bauen (Schritte oben) |
+| Mo 7 Uhr | Montags-Mail | Mail, wenn die neueste Ausgabe höchstens 3 Tage alt ist und noch nicht gemailt wurde |
+| täglich ca. 5:17 und 17:47 | Datenbank wach halten | schreibt per `nw_ping` einen Herzschlag nach Supabase, damit das kostenlose Projekt nicht pausiert |
+
+Reihenfolge der Quellen im Wochenlauf: PubMed → Europe PMC (Preprints) → ClinicalTrials.gov → Feeds aus
+`pipeline/feeds.json`. Bei Dubletten gewinnt der begutachtete PubMed-Eintrag.
+
+Rückfälle:
+- Eine Quelle antwortet nicht: drei Versuche, danach läuft der Rest weiter; die Quelle steht in `stats.failed`
+  (technisch) und `stats.incomplete` (für den Leser, in App und Mail sichtbar).
+- PubMed oder Preprints liefern 0 Treffer: gilt als Teilausfall und wird ebenso vermerkt.
+- Batch zu langsam (über 4 Stunden): wird abgebrochen, der Rest direkt zusammengefasst. Was dann noch fehlt, bekommt
+  das Abzeichen „Zusammenfassung fehlt“ und einen ehrlichen Satz statt eines leeren Textes.
+- Fortbildungssuche fällt aus: Ausgabe erscheint ohne Termine, mit Hinweis.
+- Wochenlauf fällt ganz aus: keine Mail (Ausgabe älter als 3 Tage); die App sagt nach 8 Tagen, dass die neue Ausgabe fehlt.
+- Keep-alive: fehlt `nw_ping` noch, schreibt er eine Testzeile in `nw_missing` und löscht sie wieder; klappt gar
+  nichts, wird der Lauf rot.
+
+Jeder Wochenlauf schreibt auf seine Übersichtsseite in GitHub (Actions → Lauf öffnen) eine Tabelle mit den Treffern
+je Quelle und die Teilausfälle.
+
 ## Einrichtung (einmalig)
 
 1. **Supabase:** neues Projekt „nephrowoche“ anlegen (Region Frankfurt). Im SQL Editor den Inhalt von

@@ -194,6 +194,27 @@ revoke all on function nw_who(text), nw_item_json(uuid, nw_items) from public, a
 grant execute on function nw_issue(text, text), nw_archive(text), nw_starred(text), nw_search(text, text),
   nw_set(text, text, boolean, boolean), nw_report_missing(text, text) to anon, authenticated;
 
+-- ---------- Herzschlag gegen die Supabase-Pause ----------
+-- Der Workflow "Datenbank wach halten" ruft nw_ping zweimal täglich auf. Ein echter Schreibzugriff zählt für
+-- Supabase sicherer als Aktivität als eine reine Leseabfrage (beim Kinozettel wurde trotz Lese-Ping pausiert).
+create table if not exists nw_heartbeat (
+  id int primary key default 1 check (id = 1),
+  pinged_at timestamptz not null default now(),
+  pings bigint not null default 0
+);
+alter table nw_heartbeat enable row level security;
+revoke all on nw_heartbeat from anon, authenticated;
+grant all on nw_heartbeat to service_role;
+
+create or replace function nw_ping() returns timestamptz
+language sql security definer set search_path = public as $$
+  insert into nw_heartbeat(id, pinged_at, pings) values (1, now(), 1)
+  on conflict (id) do update set pinged_at = now(), pings = nw_heartbeat.pings + 1
+  returning pinged_at;
+$$;
+revoke all on function nw_ping() from public, anon, authenticated;
+grant execute on function nw_ping() to service_role;
+
 -- ---------- Leser anlegen ----------
 insert into nw_readers(name) values ('Dr. Brockmann') on conflict (name) do nothing;
 select name, token from nw_readers;

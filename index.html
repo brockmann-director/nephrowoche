@@ -310,6 +310,15 @@ function detailHtml(x){
 }
 
 // ---------- Ansichten ----------
+// Ehrliche Hinweise: Teilausfälle im Wochenlauf und eine ausgebliebene neue Ausgabe
+function issueNotes(iss,old){
+ let h="";
+ const gaps=(iss.stats&&iss.stats.incomplete)||[];
+ if(gaps.length) h+=`<div class="note">Diese Ausgabe ist unvollständig: ${esc(gaps.join("; "))}.</div>`;
+ const age=iss.published?(Date.now()-new Date(iss.published).getTime())/864e5:0;
+ if(!old&&iss.id!=="demo"&&age>8) h+=`<div class="note">Die neue Ausgabe dieser Woche ist noch nicht erschienen. Sie sehen die letzte Ausgabe (${esc(iss.label)}).</div>`;
+ return h;
+}
 function viewWeek(){
  const d=S.data;
  if(!d||!d.issue) return `<div class="page"><h2>Noch keine Ausgabe</h2><p>Die erste Ausgabe erscheint nach dem nächsten Wochenlauf in der Nacht auf Montag.</p></div>`;
@@ -319,6 +328,7 @@ function viewWeek(){
  const old=S.current&&d.issue.id!==S.current;
  const lead=d.issue.lead||[], trends=d.issue.trends||[];
  return `${old?`<div class="note">Sie sehen eine frühere Ausgabe (${esc(d.issue.label)}). <button class="chip" data-act="current">Zur aktuellen Ausgabe</button></div>`:""}
+  ${issueNotes(d.issue,old)}
   <div class="grid full">
    <div class="col" id="leftCol">
   ${lead.length?`<div class="lead"><h2>Das Wichtigste der Woche</h2><ol>${lead.map(l=>`<li><a data-goto="${esc(l.id)}"><b>${esc(l.title)}:</b> ${esc(l.text)}</a></li>`).join("")}</ol>

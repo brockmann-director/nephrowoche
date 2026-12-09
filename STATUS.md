@@ -1,4 +1,4 @@
-# NephroWoche – Stand 22.11.2026
+# NephroWoche – Stand 09.12.2026
 
 Wöchentlicher Nephrologie-Überblick für Jans Vater, einen Nephrologen mit eigenem Dialysezentrum. Der Schwerpunkt liegt auf Dialyse, vor allem Peritonealdialyse und Peritonitis. Weltweite Studien und Meldungen werden auf Deutsch zusammengefasst und nach Wichtigkeit sortiert. Einträge lassen sich merken und als gelesen markieren.
 
@@ -11,7 +11,8 @@ Das Brainstorm-Dokument mit den Entscheidungen von Anfang an liegt hier: https:/
   - Mit `?demo` öffnet sich eine Beispielausgabe.
 - **Wochenlauf** (`.github/workflows/weekly.yml`): sonntags 01:00 UTC.
   - Der erste echte Lauf am 20.11. dauerte 7 Minuten und kostete etwa 0,78 $. Er brachte 15 ausführliche Einträge, 40 Listeneinträge und 2 Termine.
-  - Der Lauf vom 22.11. war erfolgreich.
+  - Die Läufe vom 22.11., 29.11. und 06.12. waren erfolgreich (Details im Laufprotokoll unten).
+- **Keep-alive** (`.github/workflows/keepalive.yml`): zweimal täglich ein Schreibzugriff (`nw_ping`), siehe unten.
 - **Montags-Mail** (`.github/workflows/mail.yml`): montags um 7 Uhr Berliner Zeit an den Vater.
   - Ein manueller Start mit `force` verschickt sofort.
   - Pro Ausgabe geht höchstens eine Mail raus (`stats.mailed_at`).
@@ -47,11 +48,33 @@ Die Werte der Secrets und die Mail-Adresse des Vaters gehören nie ins Repo, den
 - Der Token des Vaters steht in Supabase in der Tabelle `nw_readers`.
 - Die Inhalte werden in den nächsten Wochen mit seinen Rückmeldungen nachgeschärft.
 
+## Keep-alive (09.12.2026)
+
+Supabase pausiert kostenlose Projekte nach 7 Tagen ohne Aktivität. Seit 06.12. lief täglich ein Lese-Ping, alle
+Läufe grün (zuletzt 09.12.). Beim Kinozettel wurde trotz Lese-Ping pausiert, deshalb jetzt zweimal täglich ein echter
+Schreibzugriff: RPC `nw_ping` aktualisiert die eine Zeile in `nw_heartbeat`. Solange `supabase/heartbeat.sql` noch
+nicht im SQL Editor ausgeführt ist, schreibt der Workflow ersatzweise eine Testzeile in `nw_missing` und löscht sie
+wieder (gelbe Warnung im Lauf). Kommt gar kein Schreibzugriff durch, wird der Lauf rot.
+
+## Laufprotokoll
+
+Teilausfälle werden seit 09.12. automatisch in `stats.incomplete` geschrieben und in App und Mail angezeigt. Hier
+kurz festhalten, was auffällt.
+
+| Ausgabe | Lauf | Ergebnis |
+|---|---|---|
+| 2026-W48 | 22.11. | ok, 15 + 40, 2 Fortbildungen, 0,87 $. PDI 0 Treffer, ClinicalTrials.gov 1 |
+| 2026-W49 | 29.11. | teilweise: **BMJ-Feed 404** (unbemerkt), PDI 0, ClinicalTrials.gov 0. 15 + 40, 5 Fortbildungen, 1,16 $ |
+| 2026-W50 | 06.12. | teilweise: **BMJ-Feed 404**, ClinicalTrials.gov 0, PDI 3. 15 + 40, 2 Fortbildungen, 0,69 $ |
+
 ## Offen / Ideen
 
 - [ ] Prüfen, ob `ANTHROPIC_API_KEY` auf den Schlüssel des Vaters umgestellt ist. Das war für den 21.11. geplant.
 - [ ] Inhalte nach dem Feedback des Vaters anpassen, zum Beispiel die Gewichtung, die Quellen und die Länge.
 - [ ] Einen Feed zur Arzneimittelsicherheit finden (FDA, BfArM). Die bisherigen Adressen waren tot.
-- [ ] Ein Datumsfilter für den PDI-Feed. Er liefert bisher 0 Treffer.
+- [ ] PDI-Feed beobachten: lieferte lange 0 Treffer, am 06.12. erstmals 3.
 - [ ] Eigene PDFs an Einträge hängen.
 - [ ] Die Zeitschriftenliste, die er über die DGfN-Mitgliedschaft bekommt, als Quellen ergänzen.
+- [ ] `supabase/heartbeat.sql` einmal im Supabase SQL Editor ausführen (Jan), danach Keep-alive einmal von Hand starten.
+- [ ] BMJ-Feed reparieren: `https://www.bmj.com/rss/recent.xml` liefert seit Ende November 404.
+- [ ] ClinicalTrials.gov liefert zwei Wochen in Folge 0 Treffer: Abfrage prüfen.

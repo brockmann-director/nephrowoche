@@ -62,7 +62,7 @@ def main() -> int:
     label = f"{start.strftime('%d.%m.')}–{end.strftime('%d.%m.%Y')}"
     print(f"Ausgabe {issue_id} (Lesemontag {monday}), Zeitraum {label}")
 
-    stats: dict = {"sources": {}, "failed": []}
+    stats: dict = {"sources": {}, "failed": [], "incomplete": []}
 
     # ---------------------------------------------------------- 1. Sammeln
     cands: list[dict] = []
@@ -75,11 +75,16 @@ def main() -> int:
             print(f"  {name}: {len(got)}")
         except Exception as e:  # noqa: BLE001
             stats["failed"].append(f"{name}: {str(e)[:160]}")
+            stats["incomplete"].append(f"{name} war nicht erreichbar")
             print(f"  {name}: FEHLER {e}")
 
     take("PubMed", lambda: sources.pubmed(start, end))
     take("Preprints (Europe PMC)", lambda: sources.preprints(start, end))
     take("ClinicalTrials.gov", lambda: sources.trials(start, end))
+    # Die drei großen Quellen liefern praktisch jede Woche etwas; 0 Treffer heißt meist, dass die Abfrage hakt.
+    for core in ("PubMed", "Preprints (Europe PMC)"):
+        if stats["sources"].get(core) == 0:
+            stats["incomplete"].append(f"{core} lieferte diesmal keine Treffer")
     feeds = json.loads((ROOT / "pipeline" / "feeds.json").read_text())["feeds"]
     for f in feeds:
         take(f["name"], lambda f=f: sources.rss(f, start, end))
@@ -181,6 +186,12 @@ def main() -> int:
     # ---------------------------------------------------------- 4. Zusammenfassungen
     print(f"Zusammenfassungen für {len(top)} Einträge mit {llm.SUMMARY_MODEL} (Batch) …")
     llm.summarize(top)
+    no_sum = [x for x in top if not x.get("summary_de")]
+    for x in no_sum:  # ehrlich kennzeichnen statt leer lassen
+        x["summary_de"] = "Die ausführliche Zusammenfassung ist diesmal nicht gelungen. " + (x.get("oneliner_de") or "")
+        x["no_summary"] = True
+    if no_sum:
+        stats["incomplete"].append(f"{len(no_sum)} Zusammenfassung(en) konnten nicht erstellt werden")
 
     # ---------------------------------------------------------- 5. Fortbildungen
     events = []
@@ -190,6 +201,7 @@ def main() -> int:
         print(f"Fortbildungen: {len(events)}")
     except Exception as e:  # noqa: BLE001
         stats["failed"].append(f"Fortbildungssuche: {str(e)[:160]}")
+        stats["incomplete"].append("Die Suche nach Fortbildungen ist ausgefallen")
 
     # ---------------------------------------------------------- 6. Schreiben
     stats["cost_usd"] = round(llm.USAGE.cost, 2)
@@ -219,7 +231,25 @@ def main() -> int:
           f"KI-Kosten ca. {stats['cost_usd']} $")
     if stats["failed"]:
         print("Ausgefallene Quellen:", *stats["failed"], sep="\n  ")
+    write_summary(issue_id, stats, len(top), len(lst), len(events))
     return 0
+
+
+def write_summary(issue_id: str, stats: dict, n_top: int, n_list: int, n_events: int) -> None:
+    """Kurzbericht für die Übersichtsseite des GitHub-Laufs (Actions → Wochenlauf → Lauf öffnen)."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    lines = [f"## Ausgabe {issue_id}", "",
+             f"{n_top} ausführlich, {n_list} in der Liste, {n_events} Fortbildungen, KI-Kosten ca. {stats.get('cost_usd')} $", ""]
+    if stats["incomplete"]:
+        lines += ["**Teilweise unvollständig:**", *[f"- {t}" for t in stats["incomplete"]], ""]
+        lines += ["Technische Details:", *[f"- `{t}`" for t in stats["failed"]], ""]
+    else:
+        lines += ["Alle Quellen ok.", ""]
+    lines += ["| Quelle | Treffer |", "|---|---|", *[f"| {k} | {v} |" for k, v in stats["sources"].items()]]
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def to_ts(s: str):
@@ -245,6 +275,8 @@ def item_row(x: dict, issue_id: str, tier: str, rank: int, trend_val: dict) -> d
         badges.insert(0, ["Studienregister", ""])
     if x["kind"] in ("news", "drug"):
         badges.insert(0, ["Meldung", ""])
+    if x.get("no_summary") and tier == "top":
+        badges.insert(0, ["Zusammenfassung fehlt", "warn"])
     n_txt = x.get("n_patients", "")
     m = re.match(r"\s*([\d.]+)", n_txt.replace(".", "")) if n_txt else None
     if m and m.group(1).isdigit() and int(m.group(1)) < 50:

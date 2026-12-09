@@ -61,12 +61,18 @@ def main() -> int:
         text_lines += [f"{k}. {x['title']}", f"   {x['text']}"]
     if trends:
         text_lines += ["", "Im Trend: " + ", ".join(t["topic"] for t in trends)]
+    gaps = stats.get("incomplete") or []
+    if gaps:
+        text_lines += ["", "Hinweis: Diese Ausgabe ist unvollständig. " + "; ".join(gaps) + "."]
     text_lines += ["", f"Zur Ausgabe: {link}", "", "– NephroWoche"]
 
     esc = html.escape
     li = "".join(f'<li style="margin:0 0 14px"><b>{esc(x["title"])}</b><br>{esc(x["text"])}</li>' for x in lead)
     tr = (f'<p style="margin:16px 0 0;color:#4f5b60">Im Trend: {esc(", ".join(t["topic"] for t in trends))}</p>'
           if trends else "")
+    if gaps:
+        tr += (f'<p style="margin:16px 0 0;color:#8a5a00">Hinweis: Diese Ausgabe ist unvollständig. '
+               f'{esc("; ".join(gaps))}.</p>')
     body_html = f"""<!doctype html><html><body style="margin:0;background:#fbfaf6">
 <div style="max-width:640px;margin:0 auto;padding:24px 20px;font-family:Verdana,Arial,sans-serif;font-size:18px;line-height:1.55;color:#1d2427">
 <h1 style="font-family:Georgia,serif;font-size:28px;margin:0 0 4px">NephroWoche</h1>
