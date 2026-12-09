@@ -1,0 +1,15 @@
+name: probe
+on: { push: { branches: [claude/project-thread-58l9hz] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://www.bmj.com/rss/recent.xml https://www.bmj.com/rss/research.xml https://www.bmj.com/rss/current.xml https://www.bmj.com/rss/ahead-of-print.xml https://www.bmj.com/rss/rss.xml https://www.bmj.com/rss https://feeds.bmj.com/bmj/recent; do
+            echo "== $u $(curl -s -o b.xml -w '%{http_code} %{content_type} %{url_effective}' -A 'Mozilla/5.0 (NephroWoche)' -L --max-time 20 "$u")"; head -c 200 b.xml | tr '\n' ' '; echo; grep -o '<item' b.xml | wc -l; done
+          curl -sL -A 'Mozilla/5.0' https://www.bmj.com/rss-feeds | grep -oE 'href="[^"]*(rss|xml)[^"]*"' | sort -u | head -40
+          c="dialysis OR peritoneal dialysis OR kidney failure OR chronic kidney disease OR glomerulonephritis OR IgA nephropathy OR kidney transplantation"
+          for f in "AREA[ResultsFirstPostDate]RANGE[2026-11-29,2026-12-05]" "AREA[ResultsFirstPostDate]RANGE[2026-11-01,2026-12-05]" "AREA[ResultsFirstPostDate]RANGE[2026-06-01,2026-12-05]" "AREA[StudyFirstPostDate]RANGE[2026-11-29,2026-12-05]" "AREA[LastUpdatePostDate]RANGE[2026-11-29,2026-12-05]"; do
+            echo "== $f"; curl -sG --max-time 30 https://clinicaltrials.gov/api/v2/studies --data-urlencode "query.cond=$c" --data-urlencode "filter.advanced=$f" -d pageSize=3 -d countTotal=true -d format=json -d fields=NCTId,ResultsFirstPostDate | head -c 500; echo; done
+          echo "== nocond results"; curl -sG https://clinicaltrials.gov/api/v2/studies --data-urlencode "filter.advanced=AREA[ResultsFirstPostDate]RANGE[2026-11-29,2026-12-05]" -d countTotal=true -d pageSize=1 -d fields=NCTId | head -c 300; echo
+          echo "== simple"; curl -sG https://clinicaltrials.gov/api/v2/studies --data-urlencode "query.cond=dialysis" --data-urlencode "filter.advanced=AREA[ResultsFirstPostDate]RANGE[2026-06-01,2026-12-05]" -d countTotal=true -d pageSize=1 -d fields=NCTId | head -c 300; echo
